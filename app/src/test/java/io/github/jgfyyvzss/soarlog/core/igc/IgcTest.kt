@@ -1,8 +1,8 @@
 package io.github.jgfyyvzss.soarlog.core.igc
 
+import io.github.jgfyyvzss.soarlog.igcFixture
 import io.github.jgfyyvzss.soarlog.core.Keys
 import io.github.jgfyyvzss.soarlog.core.MsgKey
-import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -16,7 +16,7 @@ class IgcTest {
     private val melbourne = ZoneId.of("Australia/Melbourne")
 
     private fun fixture(name: String): String =
-        listOf(File("../testdata"), File("testdata")).first { it.isDirectory }.resolve(name).readText(Charsets.ISO_8859_1)
+        igcFixture(name).readText(Charsets.ISO_8859_1)
 
     private fun track(text: String) = (IgcParser.parse(text) as IgcRead.Ok).track
     private fun refusal(text: String) = (IgcParser.parse(text) as IgcRead.Refused).message.key

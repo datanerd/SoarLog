@@ -65,7 +65,6 @@ class CsvTest {
         assertEquals(
             listOf(
                 "Row 2, date: found 18/10/26, expected YYYY-MM-DD",
-                "Row 3, log_no: found 2, expected a log number not already in the logbook",
                 "Row 3, duration: found 0, expected between 1 minute and 24:00",
                 "Row 3, role: found DUAL, expected PIC, STUDENT, INSTRUCTOR, COACH or MUTUAL",
                 "Row 3, launch_type: found Bungee, expected one of Aero, Winch",

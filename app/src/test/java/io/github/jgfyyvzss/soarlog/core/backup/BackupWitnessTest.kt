@@ -37,7 +37,8 @@ class BackupWitnessTest {
         val input = SealInput(
             f.logNo, LocalDate.parse(f.date), f.durationMinutes, f.gliderId, f.airfieldId, f.launchTypeId, f.role,
             f.picName, f.launchTime, f.landingTime, f.landingAirfieldId, f.landingPlace, s.witnessName, s.witnessIdentifier,
-            BackupTime.fromIso(s.signedAt)!!, s.photoSha256,
+            // A sign-off made unreadable on purpose still needs a seal to build the file; any time will do.
+            BackupTime.fromIso(s.signedAt) ?: 0L, s.photoSha256,
         )
         return WitnessSeal.seal(input)
     }

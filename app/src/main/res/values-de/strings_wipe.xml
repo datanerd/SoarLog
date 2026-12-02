@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wipe_button">Alle Daten löschen</string>
+    <string name="wipe_puzzle_title">Alle Daten löschen?</string>
+    <string name="wipe_puzzle_question">Löse zum Fortfahren diese Aufgabe: Was ist %1$d + %2$d?</string>
+    <string name="wipe_puzzle_answer">Antwort</string>
+    <string name="wipe_puzzle_check">Weiter</string>
+    <string name="wipe_puzzle_wrong">Das stimmt nicht. Hier ist eine neue Aufgabe.</string>
+    <string name="wipe_confirm_title">Alle Daten löschen</string>
+    <string name="wipe_confirm_everything">Alles in der App wird gelöscht und die App wird geschlossen.</string>
+    <string name="wipe_confirm_backups">Sicherungsdateien in deinem Sicherungsordner bleiben erhalten.</string>
+    <string name="wipe_confirm_auto_backup">Die Kopie in Googles automatischer Sicherung ist nicht betroffen.</string>
+    <string name="wipe_confirm_button">Löschen</string>
+    <string name="wipe_failed">Android konnte die Daten der App nicht löschen. Es wurde nichts gelöscht.</string>
+</resources>

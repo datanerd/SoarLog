@@ -36,8 +36,7 @@ class SmokeTest {
 
     @Before fun setUp() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SoarLogApp
-        db = LogbookDatabase.inMemory(app)
-        SoarLogApp.testDatabase = db
+        db = UiTestDatabase.fresh(app)
         val repo = LogbookRepository(db)
         repo.saveGlider(null, "FQM", "Hornet", archived = false)
         repo.saveAirfield(
@@ -52,8 +51,6 @@ class SmokeTest {
 
     @After fun tearDown() {
         scenario.close()
-        db.close()
-        SoarLogApp.testDatabase = null
     }
 
     @Test fun createFlightFilterAndCheckTotals() {
@@ -79,7 +76,10 @@ class SmokeTest {
 
         // Filtering to Student flights leaves nothing.
         compose.onNodeWithText("Filter").performClick()
-        // The Totals grid behind the sheet also shows "Student", so pick the clickable chip.
+        // Since the new filter system (2026-11-30) a field is chosen first. The Totals grid behind the sheet also
+        // shows "Role" and "Student", so pick the clickable ones.
+        compose.onNodeWithText("Choose a field").performScrollTo().performClick()
+        compose.onNode(hasText("Role") and hasClickAction()).performClick()
         compose.onNode(hasText("Student") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Apply").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("1:30").fetchSemanticsNodes().isEmpty() }

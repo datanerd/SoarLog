@@ -1,5 +1,6 @@
 package io.github.jgfyyvzss.soarlog.data.weglide
 
+import io.github.jgfyyvzss.soarlog.igcFixture
 import io.github.jgfyyvzss.soarlog.core.MsgKey
 import io.github.jgfyyvzss.soarlog.core.msg
 import io.github.jgfyyvzss.soarlog.english
@@ -63,7 +64,7 @@ class WeGlideClientTest {
     private val credentials = WeGlideCredentials("12345", LocalDate.of(1970, 1, 2))
 
     private fun fixture(name: String): ByteArray =
-        listOf(File("../testdata"), File("testdata")).first { it.isDirectory }.resolve(name).readBytes()
+        igcFixture(name).readBytes()
 
     @Test fun uploadSendsTheFileAndFieldsAsMultipartForm() = runTest {
         server.enqueue(MockResponse().setResponseCode(201).setBody("[]"))
