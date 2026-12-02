@@ -44,8 +44,7 @@ class WipeTest {
 
     @Before fun setUp() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SoarLogApp
-        db = LogbookDatabase.inMemory(app)
-        SoarLogApp.testDatabase = db
+        db = UiTestDatabase.fresh(app)
         repo = LogbookRepository(db)
         repo.saveGlider(null, "FQM", "Hornet", archived = false)
         repo.saveClub(null, "Test Club")
@@ -54,8 +53,6 @@ class WipeTest {
 
     @After fun tearDown() {
         scenario.close()
-        db.close()
-        SoarLogApp.testDatabase = null
     }
 
     private val question = Regex("""what is (\d+) \+ (\d+)\?""")

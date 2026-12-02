@@ -26,7 +26,8 @@ class MigrationTest {
     /** A version 1 database as the app created it, including the partial indexes, triggers and seeds. */
     private fun createVersion1() {
         helper.createDatabase(dbName, 1).apply {
-            SchemaSql.createExtras(::execSQL)
+            // Version 1 had every partial index but the airfield code one, added with the code column in version 5.
+            (SchemaSql.partialUniqueIndexes.filterNot { "airfield(code)" in it } + SchemaSql.triggers).forEach(::execSQL)
             SchemaSql.seed(::execSQL)
             execSQL("INSERT INTO club (id, name, name_key, updated_at) VALUES ('c1', 'MBGC', 'mbgc', 1)")
             execSQL(
