@@ -136,6 +136,7 @@ A personal glider logbook. Everything stays on the phone; backups go to a folder
 - **Back up now.**
 - **Restore:** into an empty logbook only; replaces settings and profile. An old .json backup needs SoarLog 0.2.0: restore it there, then update.
 - **Merge:** combines a backup with this logbook; newer records win; settings stay.
+- **Wipe all data:** at the bottom of Settings. Solve a sum, then confirm: everything in the app is deleted and the app closes, opening next time on the first-run screen. Backup files in your backup folder are kept.
 
 ## Spreadsheets (CSV)
 - **Export to a folder:** flights, gliders and airfields as three files.
