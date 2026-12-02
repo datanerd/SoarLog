@@ -683,7 +683,7 @@ These are options to weigh if the speed rule proves unsuitable. Any of them can 
 
 **Landing place (when the Place setting is on):** compare the landing fix, the last fix of the segment, with the launch airfield. Inside its radius, leave the landing place blank. Inside another airfield's radius, preselect that airfield. Otherwise pre-fill the free-text landing place with the coordinates, for example -36.7842, 147.1700, for the pilot to rename. No create-airfield prompt is shown for landings.
 
-**Tests:** keep a handful of the pilot's own IGC files in the repository with the date and duration written in the logbook for each, and assert that the parser agrees to within a minute.
+**Tests:** keep a handful of the pilot's own IGC files in the repository with the date and duration written in the logbook for each, and assert that the parser agrees to within a minute. The IGC files are kept out of git (`.gitignore` has `*.igc`), so they live only in the pilot's local `testdata`. A test that needs one is skipped, not failed, when the file is not present, as on GitHub Actions (`igcFixture` in the tests; pilot's decision, 2026-12-02).
 
 ## Appendix E: WeGlide client
 
