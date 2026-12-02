@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wipe all data, at the bottom of Settings. -->
+<resources>
+    <string name="wipe_button">Wipe all data</string>
+    <string name="wipe_puzzle_title">Wipe all data?</string>
+    <!-- The two numbers of the sum the pilot solves, for example "What is 7 + 15?" -->
+    <string name="wipe_puzzle_question">To continue, solve this sum: what is %1$d + %2$d?</string>
+    <string name="wipe_puzzle_answer">Answer</string>
+    <string name="wipe_puzzle_check">Continue</string>
+    <string name="wipe_puzzle_wrong">That is not right. Here is a new sum.</string>
+    <string name="wipe_confirm_title">Wipe all data</string>
+    <string name="wipe_confirm_everything">Everything in the app will be deleted and the app will close.</string>
+    <string name="wipe_confirm_backups">Backup files in your backup folder are kept.</string>
+    <string name="wipe_confirm_auto_backup">Google\'s Auto Backup copy is not affected.</string>
+    <string name="wipe_confirm_button">Wipe</string>
+    <string name="wipe_failed">Android could not wipe the app\'s data. Nothing was deleted.</string>
+</resources>

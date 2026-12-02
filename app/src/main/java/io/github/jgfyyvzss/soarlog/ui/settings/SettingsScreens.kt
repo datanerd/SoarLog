@@ -207,6 +207,9 @@ fun SettingsScreen(onClubs: () -> Unit, onLaunchTypes: () -> Unit, onOpeningBala
             OutlinedButton(onClick = onClubs, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.title_clubs)) }
             OutlinedButton(onClick = onLaunchTypes, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.title_launch_types)) }
         }
+
+        HorizontalDivider()
+        WipeSection()
     }
 }
 
