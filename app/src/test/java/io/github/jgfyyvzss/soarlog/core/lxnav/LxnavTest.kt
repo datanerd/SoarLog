@@ -1,5 +1,6 @@
 package io.github.jgfyyvzss.soarlog.core.lxnav
 
+import io.github.jgfyyvzss.soarlog.igcFixture
 import io.github.jgfyyvzss.soarlog.core.MsgKey
 import io.github.jgfyyvzss.soarlog.core.lxnav.FakeLogger.Companion.lines
 import io.github.jgfyyvzss.soarlog.core.lxnav.FakeLogger.Fault
@@ -22,7 +23,7 @@ class LxnavTest {
     @get:Rule val folder = TemporaryFolder()
 
     private fun fixture(name: String): ByteArray =
-        listOf(File("../testdata"), File("testdata")).first { it.isDirectory }.resolve(name).readBytes()
+        igcFixture(name).readBytes()
 
     private fun entry(name: String, listedSize: Long? = null): FakeLogger.Entry {
         val bytes = fixture(name)

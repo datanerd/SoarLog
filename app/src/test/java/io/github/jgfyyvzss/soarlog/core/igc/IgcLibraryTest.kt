@@ -1,5 +1,6 @@
 package io.github.jgfyyvzss.soarlog.core.igc
 
+import io.github.jgfyyvzss.soarlog.igcFixture
 import io.github.jgfyyvzss.soarlog.core.weglide.UploadAircraft
 import java.io.File
 import java.time.Instant
@@ -16,7 +17,7 @@ class IgcLibraryTest {
     @get:Rule val folder = TemporaryFolder()
 
     private fun fixture(name: String): ByteArray =
-        listOf(File("../testdata"), File("testdata")).first { it.isDirectory }.resolve(name).readBytes()
+        igcFixture(name).readBytes()
 
     private var now = 1_760_000_000_000L
     private fun library() = IgcLibrary(File(folder.root, "igc")) { now }

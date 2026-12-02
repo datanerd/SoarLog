@@ -32,7 +32,10 @@ jobs:
       - name: JVM tests
         run: ./gradlew :app:testDebugUnitTest
 
+      # Built even when tests fail, so the app can still be tried on the phone; the job still fails.
       - name: Build debug APK
+        id: apk
+        if: success() || failure()
         run: ./gradlew :app:assembleDebug
 
       - name: Upload test reports
@@ -44,6 +47,7 @@ jobs:
 
       # Installs as "SoarLog debug" (applicationIdSuffix .debug), beside the pilot's own copy.
       - name: Upload debug APK
+        if: (success() || failure()) && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: soarlog-debug-apk
