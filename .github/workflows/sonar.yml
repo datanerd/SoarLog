@@ -1,0 +1,53 @@
+name: SonarQube
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+# Sonar authenticates with SONAR_TOKEN, so the job's GitHub token only needs to read the code.
+permissions:
+  contents: read
+jobs:
+  sonarqube:
+    name: SonarQube Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: 'zulu'
+      # Caches the Gradle home, keyed on the build files, version catalogue and wrapper. 'basic' is the open-source
+      # cache on GitHub Actions cache; the default, 'enhanced', is a commercial service. Branches other than main
+      # only read the cache.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: Cache SonarQube packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      # The debug variant is the one Sonar analyses: its classes and unit test results.
+      - name: Build and test (debug)
+        run: ./gradlew assembleDebug testDebugUnitTest
+      # Lint writes app/build/reports/lint-results-debug.xml for Sonar even when it finds errors. It cannot fail the
+      # job while the German translations are incomplete; remove continue-on-error once lint passes.
+      - name: Lint (debug)
+        continue-on-error: true
+        run: ./gradlew lintDebug
+      # A separate step, so the analysis starts only after the build, tests and lint have finished.
+      - name: SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./gradlew sonar
+      # R8 problems show only in release builds, so main still checks that the release build succeeds.
+      - name: Release build (main only)
+        if: github.event_name == 'push'
+        run: ./gradlew assembleRelease
