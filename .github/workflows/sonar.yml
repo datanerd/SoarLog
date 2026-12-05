@@ -39,7 +39,7 @@ jobs:
       - name: Build and test (debug)
         run: ./gradlew assembleDebug testDebugUnitTest
       # A separate step, so the analysis starts only after the build and tests have finished.
-      - name: Analyze
+      - name: SonarQube analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: ./gradlew sonar
