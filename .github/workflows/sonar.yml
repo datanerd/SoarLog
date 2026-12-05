@@ -34,11 +34,15 @@ jobs:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
-      # The debug variant is the one Sonar analyses: its classes and unit test results. Lint is left out of CI for
-      # now (it fails on missing German translations), so Sonar gets no lint findings.
+      # The debug variant is the one Sonar analyses: its classes and unit test results.
       - name: Build and test (debug)
         run: ./gradlew assembleDebug testDebugUnitTest
-      # A separate step, so the analysis starts only after the build and tests have finished.
+      # Lint writes app/build/reports/lint-results-debug.xml for Sonar even when it finds errors. It cannot fail the
+      # job while the German translations are incomplete; remove continue-on-error once lint passes.
+      - name: Lint (debug)
+        continue-on-error: true
+        run: ./gradlew lintDebug
+      # A separate step, so the analysis starts only after the build, tests and lint have finished.
       - name: SonarQube analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
