@@ -16,6 +16,10 @@ data class FlightDraft(
     val launchTypeId: String? = null,
     val role: Role = Role.PIC,
     val picName: String = "",
+    /** The other person on a Dual flight; blank means none, and a PIC flight never keeps one. */
+    val otherPilot: String = "",
+    /** The form's Me / Other pilot toggle on a Dual flight, or null while unset. Never stored. */
+    val picChoice: PicChoice? = null,
     val launchTimeText: String = "",
     val landingTimeText: String = "",
     val landingChoice: LandingChoice = LandingChoice.SAME_AS_DEPARTURE,
@@ -27,7 +31,7 @@ data class FlightDraft(
 )
 
 enum class FlightField {
-    LOG_NO, DATE, DURATION, GLIDER, AIRFIELD, CLUB, LAUNCH_TYPE, PIC_NAME,
+    LOG_NO, DATE, DURATION, GLIDER, AIRFIELD, CLUB, LAUNCH_TYPE, PIC_NAME, OTHER_PILOT,
     LAUNCH_TIME, LANDING_TIME, LANDING_AIRFIELD, LANDING_PLACE, RELEASE_HEIGHT,
 }
 
@@ -50,6 +54,8 @@ data class ValidFlight(
     val launchTypeId: String,
     val role: Role,
     val picName: String,
+    /** The other pilot on a Dual flight, trimmed, or null; always null on a PIC flight. */
+    val otherPilot: String?,
     val launchTime: ClockTime?,
     val landingTime: ClockTime?,
     val landingAirfieldId: String?,
@@ -103,9 +109,17 @@ object FlightRules {
         if (draft.launchTypeId == null) errors[FlightField.LAUNCH_TYPE] = msg(MsgKey.LAUNCH_TYPE_REQUIRED)
 
         val pic = draft.picName.trim()
+        // The other pilot is never required; a PIC flight never keeps one.
+        val otherPilot = if (draft.role.isDual) draft.otherPilot.trim().ifEmpty { null } else null
         if (pic.isEmpty()) {
-            errors[FlightField.PIC_NAME] =
-                msg(if (draft.role.picIsSomeoneElse) MsgKey.PIC_OTHER_REQUIRED else MsgKey.PIC_REQUIRED)
+            when {
+                // Other pilot chosen but not typed: the fix is in the Other pilot field.
+                draft.role.isDual && draft.picChoice == PicChoice.OTHER ->
+                    errors[FlightField.OTHER_PILOT] = msg(MsgKey.OTHER_PILOT_IS_PIC)
+                draft.role.isDual && draft.picChoice == null -> errors[FlightField.PIC_NAME] = msg(MsgKey.PIC_CHOOSE)
+                else -> errors[FlightField.PIC_NAME] =
+                    msg(if (draft.role.picIsSomeoneElse) MsgKey.PIC_OTHER_REQUIRED else MsgKey.PIC_REQUIRED)
+            }
         }
 
         val launch = parseOptionalTime(draft.launchTimeText, FlightField.LAUNCH_TIME, errors)
@@ -151,6 +165,7 @@ object FlightRules {
                 launchTypeId = draft.launchTypeId!!,
                 role = draft.role,
                 picName = pic,
+                otherPilot = otherPilot,
                 launchTime = launch,
                 landingTime = landing,
                 landingAirfieldId = landingAirfieldId,

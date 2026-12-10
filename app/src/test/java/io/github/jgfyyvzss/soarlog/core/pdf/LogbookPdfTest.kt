@@ -64,6 +64,20 @@ class LogbookPdfTest {
         assertTrue(on.columns.any { it.field == Field.LAUNCH_TIME } && on.columns.any { it.field == Field.LANDING_PLACE })
     }
 
+    @Test fun theOtherPilotGoesBeforeTheNotesInRemarks() {
+        val layout = LogbookLayout(template("gfa.json"), options())
+        val label: (String) -> String = { "Other pilot: $it" }
+        val f = flight(1, Role.STUDENT, 60)
+        assertEquals("Other pilot: Sam Jones · Ridge to Mt Emu", layout.remarksText(f.copy(otherPilot = " Sam Jones ", notes = "Ridge  to\nMt Emu"), label))
+        assertEquals("Other pilot: Sam Jones", layout.remarksText(f.copy(otherPilot = "Sam Jones"), label))
+        assertEquals("Ridge", layout.remarksText(f.copy(notes = "Ridge"), label))
+        assertEquals("", layout.remarksText(f.copy(otherPilot = "  "), label))
+        // Printed through the notes column: Simple list and GFA-style have one, Compact has none.
+        assertTrue(template("simple.json").columns.any { it.field == Field.NOTES })
+        assertTrue(template("gfa.json").columns.any { it.field == Field.NOTES })
+        assertFalse(template("compact.json").columns.any { it.field == Field.NOTES })
+    }
+
     @Test fun theReleaseHeightFollowsTheLaunchTypeWithTheSettingOn() {
         val t = template("simple.json")
         val high = flight(1, Role.PIC, 60).copy(launchTypeId = "auto", launchTypeName = "Auto", releaseHeight = 2000)

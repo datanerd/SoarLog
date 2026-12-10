@@ -19,7 +19,14 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import io.github.jgfyyvzss.soarlog.core.OtherPilots
+import io.github.jgfyyvzss.soarlog.core.PicChoice
+import io.github.jgfyyvzss.soarlog.core.PicName
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +72,30 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.roundToInt
+
+/**
+ * The Other pilot field: typed, or picked from up to ten people flown with recently, the list narrowing as the pilot
+ * types (spec: Pilot in command).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OtherPilotField(value: String, suggestions: List<String>, error: String?, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shown = OtherPilots.matching(suggestions, value).filterNot { it.equals(value.trim(), ignoreCase = true) }
+    val expanded = open && shown.isNotEmpty()
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value, { onChange(it); open = true }, label = { Text(stringResource(R.string.flight_other_pilot)) }, singleLine = true,
+            isError = error != null, supportingText = error?.let { { Text(it) } },
+            trailingIcon = { if (suggestions.isNotEmpty()) ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { open = false }) {
+            shown.forEach { name -> DropdownMenuItem(text = { Text(name) }, onClick = { onChange(name); open = false }) }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -197,9 +228,21 @@ fun FlightEditScreen(
                     FilterChip(selected = d.role == r, onClick = { vm.setRole(r) }, label = { Text(r.label()) })
                 }
             }
+            OtherPilotField(d.otherPilot, vm.otherPilotSuggestions, e[FlightField.OTHER_PILOT]?.text(), vm::setOtherPilot)
+            // Who was in command: drives the Pilot in command field and is never stored. Unset on an existing flight.
+            Text(stringResource(R.string.flight_pic), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(d.picChoice == PicChoice.ME, { vm.setPicChoice(PicChoice.ME) }, label = { Text(stringResource(R.string.flight_pic_me)) })
+                FilterChip(
+                    d.picChoice == PicChoice.OTHER, { vm.setPicChoice(PicChoice.OTHER) },
+                    label = { Text(stringResource(R.string.flight_other_pilot)) },
+                )
+            }
         }
+        // Filled by the app while the profile has a name; typed, as before, when it has none.
         OutlinedTextField(
             d.picName, vm::setPicName, label = { Text(stringResource(R.string.flight_pic)) }, singleLine = true,
+            readOnly = PicName.readOnly(settings.pilotName),
             isError = FlightField.PIC_NAME in e, supportingText = e[FlightField.PIC_NAME]?.let { { Text(it.text()) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             modifier = Modifier.fillMaxWidth(),

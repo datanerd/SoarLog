@@ -111,6 +111,53 @@ class MigrationTest {
         }
     }
 
+    /** A version 6 database with a Student flight, as the app made it: partial indexes, triggers (no other pilot) and seeds. */
+    private fun createVersion6() {
+        helper.createDatabase(dbName, 6).apply {
+            SchemaSql.seed(::execSQL)
+            execSQL(
+                "INSERT INTO airfield (id, name, name_key, latitude, longitude, incomplete, archived, updated_at, code) " +
+                    "VALUES ('a1', 'YMBT', 'ymbt', -36.73, 147.17, 0, 0, 1, 'YMBT')",
+            )
+            execSQL(
+                "INSERT INTO glider (id, registration, registration_key, type, incomplete, archived, updated_at) " +
+                    "VALUES ('g1', 'FQM', 'fqm', 'Hornet', 0, 0, 1)",
+            )
+            SchemaSql.createExtras(::execSQL)
+            execSQL(
+                "INSERT INTO flight (id, log_no, date, duration_minutes, glider_id, airfield_id, launch_type_id, " +
+                    "role, pic_name, release_height, source, updated_at) VALUES ('f1', 341, '2026-10-18', 45, 'g1', 'a1', " +
+                    "'$aero', 'STUDENT', 'Chris Instructor', 1500, 'MANUAL', 1)",
+            )
+            close()
+        }
+    }
+
+    @Test fun migrate6To7AddsOtherPilotAndLeavesExistingFlightsAlone() = runTest {
+        createVersion6()
+        val db = helper.runMigrationsAndValidate(dbName, 7, true, MIGRATION_6_7)
+        db.query("SELECT role, pic_name, release_height, other_pilot FROM flight WHERE id = 'f1'").use {
+            it.moveToFirst()
+            assertEquals("STUDENT", it.getString(0))
+            assertEquals("the pilot in command stays as stored", "Chris Instructor", it.getString(1))
+            assertEquals(1500, it.getInt(2))
+            assertTrue("an existing flight gets no other pilot", it.isNull(3))
+        }
+        db.close()
+
+        val room = openWithRoom()
+        try {
+            room.openHelper.writableDatabase.execSQL("UPDATE flight SET other_pilot = 'Chris Instructor' WHERE id = 'f1'")
+            assertEquals("Chris Instructor", room.flightDao().get("f1")?.otherPilot)
+            room.openHelper.writableDatabase.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'flight_check_%'").use {
+                it.moveToFirst()
+                assertEquals("the triggers stay", SchemaSql.triggers.size, it.getInt(0))
+            }
+        } finally {
+            room.close()
+        }
+    }
+
     @Test fun migrate1To2KeepsDataAndPassesValidation() {
         createVersion1()
         val db = helper.runMigrationsAndValidate(dbName, 2, true, MIGRATION_1_2)

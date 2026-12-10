@@ -88,4 +88,12 @@ val MIGRATION_5_6 = logbookMigration(5, 6) { db ->
     SchemaSql.dropTriggers(db::execSQL)
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+/**
+ * Version 7 adds the flight's optional other pilot (2026-12-10). Existing flights are left as they are, with no other
+ * pilot. The flight triggers do not check the column, so they stay.
+ */
+val MIGRATION_6_7 = logbookMigration(6, 7) { db ->
+    db.execSQL("ALTER TABLE flight ADD COLUMN other_pilot TEXT")
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

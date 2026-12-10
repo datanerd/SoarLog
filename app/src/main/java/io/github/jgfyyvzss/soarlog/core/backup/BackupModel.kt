@@ -14,7 +14,7 @@ const val BACKUP_FORMAT = "glider-logbook-backup"
  * (OGN import) adds the airfield `code` and the flight source OGN, so an app that only knows version 3 refuses it
  * rather than dropping codes or failing on the source.
  */
-const val BACKUP_FORMAT_VERSION = 5
+const val BACKUP_FORMAT_VERSION = 6
 const val FIRST_ZIP_FORMAT_VERSION = 3
 /** The last app version that restores a .json backup, named in the refusal. To be confirmed when the zip ships. */
 const val LAST_JSON_BACKUP_APP = "0.2.0"
@@ -124,6 +124,8 @@ data class BackupFlight(
     /** Both null, or both set: the sign-off and this flight's seal. */
     @SerialName("witness_signoff_id") val witnessSignoffId: String? = null,
     @SerialName("witness_seal") val witnessSeal: String? = null,
+    /** The other pilot on a Dual flight, or null; from format version 6 (2026-12-10). */
+    @SerialName("other_pilot") val otherPilot: String? = null,
 )
 
 /**

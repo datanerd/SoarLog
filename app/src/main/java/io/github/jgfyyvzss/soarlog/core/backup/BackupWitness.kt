@@ -90,7 +90,7 @@ object BackupWitness {
             logNo = f.logNo, date = date, durationMinutes = f.durationMinutes, gliderId = f.gliderId, airfieldId = f.airfieldId,
             launchTypeId = f.launchTypeId, role = f.role, picName = f.picName, launchTime = f.launchTime, landingTime = f.landingTime,
             landingAirfieldId = f.landingAirfieldId, landingPlace = f.landingPlace, witnessName = s.witnessName,
-            witnessIdentifier = s.witnessIdentifier, signedAt = signedAt, photoSha256 = s.photoSha256,
+            witnessIdentifier = s.witnessIdentifier, signedAt = signedAt, photoSha256 = s.photoSha256, otherPilot = f.otherPilot,
         )
         return WitnessSeal.check(input, seal, s.sealVersion)
     }

@@ -54,6 +54,8 @@ class PdfTexts(
     val endorsementsTitle: String,
     /** "Witnessed by" and the witness, as [witness] writes them. */
     val witnessedBy: (String) -> String,
+    /** "Other pilot: Sam Jones", put before the notes in the Remarks column. */
+    val otherPilot: (String) -> String,
 )
 
 /** An endorsement as the PDF prints it; [witnessName] only when its seal still matches and Witness sign-off is on. */
@@ -346,7 +348,7 @@ class LogbookPdfWriter(private val context: Context) {
         Field.LAUNCH_TIME -> f.launchTime.orEmpty()
         Field.LANDING_TIME -> f.landingTime.orEmpty()
         Field.LANDING_PLACE -> f.landingPlace.orEmpty()
-        Field.NOTES -> f.notes?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+        Field.NOTES -> layout.remarksText(f, texts.otherPilot)
         Field.WITNESS -> f.witnessName?.let { texts.witness(it, f.witnessIdentifier) }.orEmpty()
         Field.BLANK, Field.GAP -> ""
     }

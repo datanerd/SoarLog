@@ -125,8 +125,14 @@ class OgnReviewViewModel(
 
     fun setRoleAll(role: Role) = viewModelScope.launch {
         val profile = settingsRepo.settings.first().pilotName
+        // As on the flight form: each row's toggle takes the role's starting value. OGN never sets an other pilot.
+        val choice = PicName.startingChoice(role)
         session.updateReview { rows ->
-            rows.map { it.copy(draft = it.draft.copy(role = role, picName = PicName.afterRoleChange(it.draft.picName, role, profile))) }
+            rows.map { row ->
+                val d = row.draft
+                val other = if (role.isDual) d.otherPilot else ""
+                row.copy(draft = d.copy(role = role, picChoice = choice, otherPilot = other, picName = PicName.fill(d.picName, role, choice, profile, other)))
+            }
         }
     }
 

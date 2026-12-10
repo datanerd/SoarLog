@@ -9,6 +9,7 @@ import io.github.jgfyyvzss.soarlog.core.pdf.PdfFlight
 import io.github.jgfyyvzss.soarlog.core.FlightRules
 import io.github.jgfyyvzss.soarlog.core.FlightValidation
 import io.github.jgfyyvzss.soarlog.core.Keys
+import io.github.jgfyyvzss.soarlog.core.OtherPilots
 import io.github.jgfyyvzss.soarlog.core.Msg
 import io.github.jgfyyvzss.soarlog.core.MsgKey
 import io.github.jgfyyvzss.soarlog.core.msg
@@ -147,6 +148,7 @@ class LogbookRepository(
                         r.launchTypeId, r.launchTypeName, Role.entries.firstOrNull { it.name == r.role } ?: Role.PIC, r.picName,
                         r.durationMinutes, r.launchTime, r.landingTime, r.landingAirfieldName ?: r.landingPlace, r.notes,
                         witnesses[r.id]?.witnessName, witnesses[r.id]?.witnessIdentifier, releaseHeight = r.releaseHeight,
+                        otherPilot = r.otherPilot,
                     ),
                 )
             }
@@ -243,6 +245,12 @@ class LogbookRepository(
     fun observeLaunchTypes(): Flow<List<LaunchTypeEntity>> = launchTypes.observeAll()
 
     fun observePicNames(): Flow<List<String>> = flights.observePicNames()
+
+    fun observeOtherPilotNames(): Flow<List<String>> = flights.observeOtherPilotNames()
+
+    /** Up to ten people flown with recently, for the Other pilot field, without the pilot's own [profileName]. */
+    suspend fun otherPilotSuggestions(profileName: String): List<String> =
+        OtherPilots.suggestions(flights.recentOtherPilotNames(), profileName)
 
     suspend fun saveLaunchType(id: String?, name: String, archived: Boolean): SaveResult {
         val trimmed = name.trim()
@@ -351,6 +359,7 @@ class LogbookRepository(
                 // flight shows Changed since witnessed.
                 witnessSignoffId = existing?.witnessSignoffId,
                 witnessSeal = existing?.witnessSeal,
+                otherPilot = f.otherPilot,
             )
 
     /**

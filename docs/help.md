@@ -21,7 +21,7 @@ A personal glider logbook. Everything stays on the phone; backups go to a folder
 ## Flights
 - Newest first, grouped by day; tap a flight to edit it; **+** for a new flight.
 - **Filter:** one row per field; **Add filter** for another, **✕** to remove one. Rows all apply together; the choices inside a row are alternatives.
-  - **Fields:** Date (from–to), Glider, Glider type, Airfield, Club, Launch type, Role, Pilot in command, Duration (at least–at most), Release height (at least–at most, Release height setting), Launch time and Landing time (Times setting), Landing airfield and Landing place (Place setting), Notes (contains), Witness (Witness setting).
+  - **Fields:** Date (from–to), Glider, Glider type, Airfield, Club, Launch type, Role, Pilot in command, Other pilot, Duration (at least–at most), Release height (at least–at most, Release height setting), Launch time and Landing time (Times setting), Landing airfield and Landing place (Place setting), Notes (contains), Witness (Witness setting).
   - Leave either end of a range blank for no limit. Turning a setting off drops its fields from the filter.
 - **Chips:** show the active filter; tap one to remove it. The same filter applies to Totals and the PDF.
 - **Day header buttons:** Aircraft logbook (calculator for that day), Witness (Witness setting).
@@ -32,7 +32,8 @@ A personal glider logbook. Everything stays on the phone; backups go to a folder
 - **Date, Glider, Airfield, Club, Launch type:** dropdowns; **+ New glider / + New airfield** add one on the spot.
 - **Defaults:** a new hand-entered flight starts with the default glider and default airfield; the airfield fills its club and launch type.
 - **Role:** PIC, or Dual with Student, Instructor, Coach or Mutual.
-- **Pilot in command:** your profile name for PIC, Instructor and Coach; another name for Student and Mutual.
+- **Pilot in command:** filled in for you while your profile has a name (otherwise typed). PIC: your profile name.
+- **Dual:** **Other pilot** (optional; typed or picked from people you flew with recently) and **Pilot in command: Me / Other pilot**, which starts as Other pilot for Student and Me for Instructor and Coach; for Mutual, choose. Opening an older flight leaves its Pilot in command as saved until you tap the toggle or change the role.
 - **Duration:** digits, last two are minutes (324 = 3:24), or H:MM.
 - **Launch and landing times:** with the Times setting; fill the duration.
 - **Release height:** with the Release height setting; a whole number up to 5 digits (for example 2000), in the one unit and reference (AGL or AMSL) you always use. Blank for IGC and OGN imports.
@@ -148,6 +149,7 @@ A personal glider logbook. Everything stays on the phone; backups go to a folder
 
 ## Logbook PDF
 - Prints the flights matching the Flights filter, oldest first, with page totals.
+- **Other pilot:** printed in Remarks before the notes ("Other pilot: Sam Jones"), in Simple list and GFA-style.
 - **Release height** (Release height setting): printed after the launch type, for example "Auto 2000".
 - **Long text** (notes, for example) is printed smaller, then on two lines; only what still does not fit is cut with "…".
 - **Template:** Simple list, Compact, GFA-style; **Import template**, **Remove**.

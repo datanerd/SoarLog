@@ -63,6 +63,26 @@ class FlightRulesTest {
         ).forEach { assertTrue(it.name, it in e) }
     }
 
+    @Test fun theOtherPilotIsOptionalAndNeverKeptOnAPicFlight() {
+        val dual = complete.copy(role = Role.INSTRUCTOR, picChoice = PicChoice.ME)
+        assertNull("not required", valid(dual).flight.otherPilot)
+        assertEquals("Sam Jones", valid(dual.copy(otherPilot = "  Sam Jones ")).flight.otherPilot)
+        assertNull("a PIC flight drops it", valid(complete.copy(otherPilot = "Sam Jones")).flight.otherPilot)
+    }
+
+    @Test fun aBlankPilotInCommandSaysWhatToFix() {
+        val blank = complete.copy(picName = "")
+        assertEquals(
+            mapOf(FlightField.PIC_NAME to "Choose who was pilot in command"),
+            errors(blank.copy(role = Role.MUTUAL, picChoice = null)),
+        )
+        assertEquals(
+            mapOf(FlightField.OTHER_PILOT to "Enter the other pilot, who was pilot in command"),
+            errors(blank.copy(role = Role.STUDENT, picChoice = PicChoice.OTHER)),
+        )
+        assertEquals("Enter the pilot in command", errors(blank)[FlightField.PIC_NAME])
+    }
+
     @Test fun durationRange() {
         assertTrue(FlightField.DURATION in errors(complete.copy(durationText = "0:00")))
         assertTrue(FlightField.DURATION in errors(complete.copy(durationText = "24:01")))
@@ -78,9 +98,11 @@ class FlightRulesTest {
 
     @Test fun picNameRequiredAndTrimmed() {
         assertTrue(FlightField.PIC_NAME in errors(complete.copy(picName = "  ")))
+        // With the toggle set but no profile name the field is typed, so the old message applies; unset asks to choose
+        // (see aBlankPilotInCommandSaysWhatToFix).
         assertEquals(
             "Enter the name of the pilot in command",
-            errors(complete.copy(role = Role.STUDENT, picName = ""))[FlightField.PIC_NAME],
+            errors(complete.copy(role = Role.STUDENT, picChoice = PicChoice.ME, picName = ""))[FlightField.PIC_NAME],
         )
         assertEquals("Pat Pilot", valid(complete.copy(picName = " Pat Pilot ")).flight.picName)
     }

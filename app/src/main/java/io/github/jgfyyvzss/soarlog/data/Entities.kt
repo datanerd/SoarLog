@@ -160,6 +160,11 @@ data class FlightEntity(
     @ColumnInfo(name = "witness_signoff_id") val witnessSignoffId: String? = null,
     /** The SHA-256 seal over the signed fields when witnessed; see core/witness/WitnessSeal. */
     @ColumnInfo(name = "witness_seal") val witnessSeal: String? = null,
+    /**
+     * The other person on a Dual flight, or null; never set on a PIC flight. Added in schema version 7 (2026-12-10),
+     * last so the positional mappings stay as they were. Signed by witness seal version 2.
+     */
+    @ColumnInfo(name = "other_pilot") val otherPilot: String? = null,
 )
 
 /**

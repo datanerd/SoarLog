@@ -28,6 +28,8 @@ fun MsgKey.res(): Int = when (this) {
     MsgKey.LAUNCH_TYPE_REQUIRED -> R.string.msg_launch_type_required
     MsgKey.PIC_REQUIRED -> R.string.msg_pic_required
     MsgKey.PIC_OTHER_REQUIRED -> R.string.msg_pic_other_required
+    MsgKey.PIC_CHOOSE -> R.string.msg_pic_choose
+    MsgKey.OTHER_PILOT_IS_PIC -> R.string.msg_other_pilot_is_pic
     MsgKey.TIME_FORMAT -> R.string.msg_time_format
     MsgKey.RELEASE_HEIGHT_FORMAT -> R.string.msg_release_height_format
     MsgKey.LANDING_AFTER_LAUNCH -> R.string.msg_landing_after_launch
@@ -71,6 +73,7 @@ fun MsgKey.res(): Int = when (this) {
     MsgKey.CSV_EXPECT_ROLE -> R.string.msg_csv_expect_role
     MsgKey.CSV_EXPECT_LAUNCH_TYPE -> R.string.msg_csv_expect_launch_type
     MsgKey.CSV_EXPECT_PIC -> R.string.msg_csv_expect_pic
+    MsgKey.CSV_EXPECT_NO_OTHER_PILOT -> R.string.msg_csv_expect_no_other_pilot
     MsgKey.CSV_EXPECT_TIME -> R.string.msg_csv_expect_time
     MsgKey.CSV_EXPECT_RELEASE_HEIGHT -> R.string.msg_csv_expect_release_height
     MsgKey.CSV_EXPECT_AFTER_LAUNCH -> R.string.msg_csv_expect_after_launch

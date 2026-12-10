@@ -13,6 +13,7 @@ import io.github.jgfyyvzss.soarlog.core.FlightValidation
 import io.github.jgfyyvzss.soarlog.core.LandingChoice
 import io.github.jgfyyvzss.soarlog.core.ReleaseHeight
 import io.github.jgfyyvzss.soarlog.core.Msg
+import io.github.jgfyyvzss.soarlog.core.PicChoice
 import io.github.jgfyyvzss.soarlog.core.PicName
 import io.github.jgfyyvzss.soarlog.core.Role
 import io.github.jgfyyvzss.soarlog.core.igc.IgcMatching
@@ -80,6 +81,11 @@ class FlightEditViewModel(
     private var warningsShownFor: FlightDraft? = null
     private var witnessChangeConfirmedFor: FlightDraft? = null
     private var profileName = ""
+    /** Set once the pilot taps the Me / Other pilot toggle, so a later role change keeps their choice. */
+    private var picChoiceTapped = false
+    /** Up to ten people flown with recently, offered by the Other pilot field. */
+    var otherPilotSuggestions by mutableStateOf<List<String>>(emptyList())
+        private set
     /** A launch type the pilot picked is never replaced by an airfield's default. */
     private var launchTypeChosen = id != null || review != null
 
@@ -116,6 +122,7 @@ class FlightEditViewModel(
             // A flight entered by hand starts at the default airfield, which brings its default club and launch type.
             if (id == null && igc == null && review == null) defaultAirfield(s.defaultAirfieldId)?.let { applyAirfield(it) }
             draft.airfieldId?.let { airfieldClubs = repo.clubsFor(it) }
+            otherPilotSuggestions = repo.otherPilotSuggestions(profileName)
             loaded = true
         }
     }
@@ -194,6 +201,9 @@ class FlightEditViewModel(
         launchTypeId = launchTypeId,
         role = Role.valueOf(role),
         picName = picName,
+        // The toggle starts unset, so Pilot in command stays exactly as stored until the pilot changes something.
+        otherPilot = otherPilot ?: "",
+        picChoice = null,
         launchTimeText = launchTime ?: "",
         landingTimeText = landingTime ?: "",
         landingChoice = when {
@@ -274,9 +284,34 @@ class FlightEditViewModel(
         }
     }
 
-    fun setRole(role: Role) = edit(FlightField.PIC_NAME) {
-        it.copy(role = role, picName = PicName.afterRoleChange(it.picName, role, profileName))
+    /**
+     * PIC clears the other pilot and fills Pilot in command from the profile. A Dual role sets the toggle to its
+     * starting value until the pilot taps it, then keeps the pilot's choice (spec: Pilot in command).
+     */
+    fun setRole(role: Role) {
+        if (!role.isDual) picChoiceTapped = false
+        edit(FlightField.PIC_NAME) {
+            val choice = if (!role.isDual) null else if (picChoiceTapped) it.picChoice else PicName.startingChoice(role)
+            val other = if (role.isDual) it.otherPilot else ""
+            it.copy(role = role, picChoice = choice, otherPilot = other, picName = PicName.fill(it.picName, role, choice, profileName, other))
+        }
+        errors = errors - FlightField.OTHER_PILOT
     }
+
+    /** The Me / Other pilot toggle: Me fills Pilot in command from the profile, Other pilot from the Other pilot field. */
+    fun setPicChoice(choice: PicChoice) {
+        picChoiceTapped = true
+        edit(FlightField.PIC_NAME) {
+            it.copy(picChoice = choice, picName = PicName.fill(it.picName, it.role, choice, profileName, it.otherPilot))
+        }
+        errors = errors - FlightField.OTHER_PILOT
+    }
+
+    /** With Other pilot chosen, Pilot in command follows the field as it is typed. */
+    fun setOtherPilot(text: String) = edit(FlightField.OTHER_PILOT) {
+        val pic = if (it.picChoice == PicChoice.OTHER) PicName.fill(it.picName, it.role, it.picChoice, profileName, text) else it.picName
+        it.copy(otherPilot = text, picName = pic)
+    }.also { if (draft.picChoice == PicChoice.OTHER) errors = errors - FlightField.PIC_NAME }
 
     /** When both times are valid, the duration is pre-filled from them and can still be edited. */
     fun setLaunchTime(text: String) = setTimes(text, draft.landingTimeText, FlightField.LAUNCH_TIME)

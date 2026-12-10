@@ -154,6 +154,30 @@ class CsvTest {
         assertTrue(text.startsWith(Csv.BOM + FlightCsv.exportColumns.joinToString(",")))
     }
 
+    @Test fun theOtherPilotColumnFollowsPicAndIsRefusedOnAPicRow() {
+        assertEquals("other_pilot", FlightCsv.exportColumns[FlightCsv.exportColumns.indexOf("pic") + 1])
+        val text = FlightCsv.export(
+            listOf(
+                FlightCsv.ExportRow(
+                    5, "2026-10-17", "FQM", "YMBT", null, "Winch", "STUDENT", "Lee Instructor", 30, null, null, null, null, null, null,
+                    otherPilot = "Lee Instructor",
+                ),
+            ),
+        )
+        assertTrue(text.contains(",STUDENT,Lee Instructor,Lee Instructor,0:30,"))
+        assertEquals("Lee Instructor", FlightCsv.parse(text, known).flights.single().otherPilot)
+
+        val imp = flights(
+            "date,glider,duration,airfield,role,pic,other_pilot",
+            "2026-10-17,FQM,60,YMBT,PIC,Pat,Sam Jones",
+            "2026-10-17,FQM,60,YMBT,INSTRUCTOR,Pat,Sam Jones",
+            "2026-10-17,FQM,60,YMBT,MUTUAL,Sam Jones,",
+        )
+        assertEquals(listOf("Row 2, other_pilot: found Sam Jones, expected blank on a PIC row, which has no other pilot"), messages(imp))
+        assertEquals(listOf("Sam Jones", null), imp.flights.map { it.otherPilot })
+        assertTrue("a known column, so no unused-column warning", imp.warnings.isEmpty())
+    }
+
     @Test fun witnessColumnsAreExportedButNeverImported() {
         val row = FlightCsv.ExportRow(
             5, "2026-10-17", "FQM", "YMBT", null, "Winch", "STUDENT", "Lee Instructor", 30, null, null, null, null, null, null,

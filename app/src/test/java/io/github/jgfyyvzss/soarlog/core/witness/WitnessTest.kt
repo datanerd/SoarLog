@@ -37,16 +37,40 @@ class WitnessTest {
                 "launch_type_id=lt-winch\nrole=STUDENT\npic_name=Chris Instructor\nlaunch_time=13:05\nlanding_time=17:36\n" +
                 "landing_airfield_id=\nlanding_place=\nwitness_name=Chris Instructor\nwitness_identifier=12345\n" +
                 "signed_at=2026-10-17T07:40:00Z\nphoto_sha256=\n",
-            WitnessSeal.canonical(student),
+            WitnessSeal.canonical(student, 1),
         )
     }
 
     @Test fun sealsMatchTheTestVectors() {
-        assertEquals("bad8f84e024e10cb0d7049e816d82d10016600a3216f7c1a55f76d30585c361c", WitnessSeal.seal(student))
+        // Version 1, as every sign-off made before 2026-12-10 holds; these vectors must never change.
+        assertEquals("bad8f84e024e10cb0d7049e816d82d10016600a3216f7c1a55f76d30585c361c", WitnessSeal.seal(student, 1))
         // A line break and a backslash in a value are escaped, and milliseconds show in the signing time.
-        assertTrue(WitnessSeal.canonical(escaped).contains("landing_place=Paddock\\nnear C:\\\\x\n"))
-        assertTrue(WitnessSeal.canonical(escaped).contains("signed_at=2026-01-03T00:00:00.250Z\n"))
-        assertEquals("8d0cfb258062da560173e372fb5c238d452836981233a2fe6c5b2482884bf367", WitnessSeal.seal(escaped))
+        assertTrue(WitnessSeal.canonical(escaped, 1).contains("landing_place=Paddock\\nnear C:\\\\x\n"))
+        assertTrue(WitnessSeal.canonical(escaped, 1).contains("signed_at=2026-01-03T00:00:00.250Z\n"))
+        assertEquals("8d0cfb258062da560173e372fb5c238d452836981233a2fe6c5b2482884bf367", WitnessSeal.seal(escaped, 1))
+    }
+
+    // Version 2 (2026-12-10) adds other_pilot after pic_name. Vectors computed separately, as for version 1.
+    private val withOther = student.copy(otherPilot = "Chris Instructor")
+
+    @Test fun version2SignsTheOtherPilot() {
+        assertEquals(2, WitnessSeal.VERSION)
+        assertTrue(WitnessSeal.canonical(withOther).contains("pic_name=Chris Instructor\nother_pilot=Chris Instructor\nlaunch_time=13:05\n"))
+        assertTrue(WitnessSeal.canonical(withOther).startsWith("seal_version=2\n"))
+        assertEquals("af59b657daee247735e0982ccee818e02ff1b26c9e7c38d300fd6023b35268eb", WitnessSeal.seal(withOther))
+        assertEquals("no other pilot is an empty line", "96f0ec1e1923c3fc3b9d8b83a869adb1544f5c1a140f4f9aae478940613b2997", WitnessSeal.seal(student))
+        val seal = WitnessSeal.seal(withOther)
+        assertEquals(SealStatus.WITNESSED, WitnessSeal.check(withOther, seal, 2))
+        assertEquals(SealStatus.CHANGED, WitnessSeal.check(withOther.copy(otherPilot = "Dana"), seal, 2))
+        assertEquals(SealStatus.CHANGED, WitnessSeal.check(withOther.copy(otherPilot = null), seal, 2))
+    }
+
+    @Test fun aVersion1SealIgnoresTheOtherPilot() {
+        // An old sign-off keeps verifying, and adding an other pilot later does not mark it changed.
+        val old = WitnessSeal.seal(student, 1)
+        assertEquals(SealStatus.WITNESSED, WitnessSeal.check(student, old, 1))
+        assertEquals(SealStatus.WITNESSED, WitnessSeal.check(withOther, old, 1))
+        assertFalse(WitnessSeal.canonical(withOther, 1).contains("other_pilot"))
     }
 
     @Test fun anEditToASignedFieldShowsButNotesAndClubAreNotSigned() {
@@ -64,7 +88,8 @@ class WitnessTest {
     }
 
     @Test fun anUnknownSealVersionCannotBeVerified() {
-        assertEquals(SealStatus.CANNOT_VERIFY, WitnessSeal.check(student, WitnessSeal.seal(student), 2))
+        assertEquals(SealStatus.CANNOT_VERIFY, WitnessSeal.check(student, WitnessSeal.seal(student), WitnessSeal.VERSION + 1))
+        assertEquals(SealStatus.CANNOT_VERIFY, WitnessSeal.check(student, WitnessSeal.seal(student), 0))
     }
 
     // Checks

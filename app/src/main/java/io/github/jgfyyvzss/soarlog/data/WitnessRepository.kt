@@ -133,6 +133,7 @@ class WitnessRepository(private val db: LogbookDatabase, private val now: () -> 
             witnessIdentifier = s.witnessIdentifier,
             signedAt = s.signedAt,
             photoSha256 = s.photoSha256,
+            otherPilot = f.otherPilot,
         )
     }
 }

@@ -105,6 +105,27 @@ class BackupCodecTest {
         assertEquals("its upgraded export matches a current one", BackupCodec.encode(BackupTestData.file()), BackupCodec.encode(file))
     }
 
+    @Test fun theOtherPilotRoundTrips() {
+        val base = BackupTestData.file()
+        val dual = base.copy(flights = base.flights.map { if (it.id == "f1") it.copy(role = "STUDENT", otherPilot = "Sam Jones") else it })
+        val first = BackupCodec.encode(dual)
+        assertEquals("export, import, export is identical", first, BackupCodec.encode(ok(first)))
+        assertTrue(first.contains("\"other_pilot\": \"Sam Jones\""))
+        assertTrue("null when none", first.contains("\"other_pilot\": null"))
+        assertEquals(mapOf("f0" to null, "f1" to "Sam Jones", "f2" to null), ok(first).flights.associate { it.id to it.otherPilot })
+    }
+
+    @Test fun aVersion5FileUpgradesWithNoOtherPilots() {
+        // A version 5 file as an app before 2026-12-10 wrote it: no other_pilot key at all.
+        val v5 = BackupCodec.encode(BackupTestData.file()).replace(current, "\"format_version\": 5")
+            .replace(Regex(",\\s*\"other_pilot\": null"), "")
+        assertTrue(!v5.contains("other_pilot"))
+        val file = ok(v5)
+        assertEquals(BACKUP_FORMAT_VERSION, file.formatVersion)
+        assertTrue(file.flights.isNotEmpty() && file.flights.all { it.otherPilot == null })
+        assertEquals("its upgraded export matches a current one", BackupCodec.encode(BackupTestData.file()), BackupCodec.encode(file))
+    }
+
     @Test fun aReleaseHeightOutOfRangeRefusesTheFile() {
         val base = BackupTestData.file()
         val bad = base.copy(flights = base.flights.map { if (it.id == "f1") it.copy(releaseHeight = 100_000) else if (it.id == "f2") it.copy(releaseHeight = -1) else it })

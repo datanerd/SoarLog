@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.jgfyyvzss.soarlog.core.FlightDraft
 import io.github.jgfyyvzss.soarlog.core.Keys
+import io.github.jgfyyvzss.soarlog.core.PicChoice
 import io.github.jgfyyvzss.soarlog.core.Role
 import io.github.jgfyyvzss.soarlog.core.backup.BackupCodec
 import io.github.jgfyyvzss.soarlog.core.backup.DecodeResult
@@ -86,7 +87,9 @@ class BackupServiceTest {
         )
         r.saveFlight(null, draft(1, "431").copy(releaseHeightText = "2000"))
         val second = r.saveFlight(null, draft(2, "45").copy(launchTimeText = "", landingTimeText = "")).second!!
-        r.saveFlight(null, draft(3, "100").copy(launchTimeText = "", landingTimeText = "", releaseHeightText = "0"))
+        r.saveFlight(null, draft(3, "100").copy(
+            role = Role.STUDENT, otherPilot = "Lee Kim", picChoice = PicChoice.OTHER, picName = "Lee Kim",
+            launchTimeText = "", landingTimeText = "", releaseHeightText = "0"))
         r.deleteFlight(second)
         val balances = r.observeOpeningBalances().first().map {
             if (it.role == Role.PIC.name) it.copy(minutes = 6000, flights = 300, asOfDate = "2025-12-31") else it
@@ -109,6 +112,8 @@ class BackupServiceTest {
         // The release height survives the database, the file and the restore; a flight without one stays without.
         val heights = target.csvDao().liveFlights().associate { it.logNo to it.releaseHeight }
         assertEquals(mapOf(1 to 2000, 3 to 0), heights)
+        // So does the other pilot (format 6).
+        assertEquals(mapOf(1 to null, 3 to "Lee Kim"), target.csvDao().liveFlights().associate { it.logNo to it.otherPilot })
     }
 
     /** Witnesses flights 1 and 3 of [seed] with a small JPEG-like photo. */

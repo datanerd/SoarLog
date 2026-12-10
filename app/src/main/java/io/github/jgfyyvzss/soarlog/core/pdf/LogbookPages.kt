@@ -27,6 +27,8 @@ data class PdfFlight(
     val witnessIdentifier: String? = null,
     /** The release height in the pilot's own unit, or null when not recorded. */
     val releaseHeight: Int? = null,
+    /** The other pilot on a Dual flight, or null; printed in the notes (Remarks) column. */
+    val otherPilot: String? = null,
 )
 
 /** The Settings and figures that shape an export. */
@@ -75,6 +77,16 @@ class LogbookLayout(val template: LogbookTemplate, private val options: PdfOptio
      */
     fun launchTypeText(name: String, flight: PdfFlight): String =
         flight.releaseHeight?.takeIf { options.recordReleaseHeight }?.let { "$name $it" } ?: name
+
+    /**
+     * The notes (Remarks) cell: the other pilot first, as [otherPilotLabel] gives it in the pilot's language ("Other
+     * pilot: Sam Jones"), then the notes on one line, joined by " · ". There is no separate other pilot column.
+     */
+    fun remarksText(flight: PdfFlight, otherPilotLabel: (String) -> String): String =
+        listOfNotNull(
+            flight.otherPilot?.trim()?.takeIf { it.isNotEmpty() }?.let(otherPilotLabel),
+            flight.notes?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() },
+        ).joinToString(" · ")
 
     fun pageCount(flights: Int): Int = maxOf(1, (flights + template.rowsPerPage - 1) / template.rowsPerPage)
 

@@ -41,6 +41,8 @@ data class ParsedFlight(
     /** The release height as written, or null for a blank cell. */
     val releaseHeight: Int?,
     val notes: String?,
+    /** The other pilot on a Dual row, or null for a blank cell. */
+    val otherPilot: String? = null,
 )
 
 /** What to do with rows whose log number is held by a live flight. */
@@ -86,7 +88,7 @@ data class FlightImport(
 /** flights.csv from Appendix C. */
 object FlightCsv {
     val exportColumns = listOf(
-        "log_no", "date", "glider", "airfield", "club", "launch_type", "role", "pic", "duration",
+        "log_no", "date", "glider", "airfield", "club", "launch_type", "role", "pic", "other_pilot", "duration",
         "launch_time", "landing_time", "landing_airfield", "landing_place", "release_height", "notes",
     )
     /**
@@ -103,7 +105,7 @@ object FlightCsv {
         val logNo: Int, val date: String, val glider: String, val airfield: String, val club: String?, val launchType: String,
         val role: String, val pic: String, val durationMinutes: Int, val launchTime: String?, val landingTime: String?,
         val landingAirfield: String?, val landingPlace: String?, val releaseHeight: Int?, val notes: String?,
-        val witnessedBy: String? = null, val witnessedOn: String? = null,
+        val witnessedBy: String? = null, val witnessedOn: String? = null, val otherPilot: String? = null,
     )
 
     /** With [witness], the two [witnessColumns] follow the others. */
@@ -112,7 +114,7 @@ object FlightCsv {
         rows.map {
             listOf(
                 it.logNo.toString(), it.date, it.glider, it.airfield, it.club.orEmpty(), it.launchType, it.role, it.pic,
-                Durations.formatHm(it.durationMinutes), it.launchTime.orEmpty(), it.landingTime.orEmpty(),
+                it.otherPilot.orEmpty(), Durations.formatHm(it.durationMinutes), it.launchTime.orEmpty(), it.landingTime.orEmpty(),
                 it.landingAirfield.orEmpty(), it.landingPlace.orEmpty(), it.releaseHeight?.toString().orEmpty(), it.notes.orEmpty(),
             ) + if (witness) listOf(it.witnessedBy.orEmpty(), it.witnessedOn.orEmpty()) else emptyList()
         },
@@ -177,6 +179,9 @@ object FlightCsv {
             // Overwriting with no pic column keeps the flight's own pilot in command, so only a written blank fails.
             val keepsPic = logNo != null && logNo in known.liveLogNumbers && !table.has("pic")
             if (pic == null && role != null && role.picIsSomeoneElse && !keepsPic) err("pic", "", msg(MsgKey.CSV_EXPECT_PIC, role.name))
+            // A PIC flight has no other pilot, so a name there is an error rather than silently dropped.
+            val otherPilot = r["other_pilot"].ifEmpty { null }
+            if (otherPilot != null && role == Role.PIC) err("other_pilot", otherPilot, msg(MsgKey.CSV_EXPECT_NO_OTHER_PILOT))
             val launch = r["launch_time"].let { cell ->
                 if (cell.isEmpty()) null else ClockTime.parse(cell) ?: run { err("launch_time", cell, msg(MsgKey.CSV_EXPECT_TIME)); null }
             }
@@ -205,7 +210,7 @@ object FlightCsv {
             }
             flights += ParsedFlight(
                 r.number, logNo, date!!, duration!!, glider, airfield, r["club"].ifEmpty { null }, launchTypeId, role!!, pic,
-                launch, landing, landingAirfield, landingPlace, releaseHeight, r["notes"].ifEmpty { null },
+                launch, landing, landingAirfield, landingPlace, releaseHeight, r["notes"].ifEmpty { null }, otherPilot,
             )
         }
         if (table.rows.isEmpty()) errors += CsvError(2, null, null, msg(MsgKey.CSV_EXPECT_FLIGHT_ROW))

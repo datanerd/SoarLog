@@ -190,6 +190,26 @@ interface FlightDao {
     @Query("SELECT DISTINCT pic_name FROM flight WHERE deleted_at IS NULL AND pic_name != '' ORDER BY pic_name COLLATE NOCASE")
     fun observePicNames(): Flow<List<String>>
 
+    /** Every other pilot on a live flight, for the filter's Other pilot list. */
+    @Query("SELECT DISTINCT other_pilot FROM flight WHERE deleted_at IS NULL AND other_pilot IS NOT NULL AND other_pilot != '' ORDER BY other_pilot COLLATE NOCASE")
+    fun observeOtherPilotNames(): Flow<List<String>>
+
+    /**
+     * Names of the people flown with, newest flight first, for the Other pilot suggestions: each flight's other pilot,
+     * or for a Student or Mutual flight without one its pilot in command, who was someone else. Folding, the profile
+     * name and the limit of ten are left to core/OtherPilots.
+     */
+    @Query(
+        """
+        SELECT name FROM (
+            SELECT COALESCE(NULLIF(TRIM(other_pilot), ''), CASE WHEN role IN ('STUDENT', 'MUTUAL') THEN pic_name END) AS name,
+                   date, log_no
+            FROM flight WHERE deleted_at IS NULL
+        ) WHERE name IS NOT NULL AND TRIM(name) != '' ORDER BY date DESC, log_no DESC LIMIT 200
+        """,
+    )
+    suspend fun recentOtherPilotNames(): List<String>
+
     /** The filtered list, built by [FlightQueries.list]. */
     @RawQuery(observedEntities = [FlightEntity::class, GliderEntity::class, AirfieldEntity::class, LaunchTypeEntity::class])
     fun pagedList(query: SupportSQLiteQuery): PagingSource<Int, FlightListRow>
@@ -232,6 +252,7 @@ data class PdfFlightRow(
     @ColumnInfo(name = "landing_place") val landingPlace: String?,
     @ColumnInfo(name = "release_height") val releaseHeight: Int?,
     val notes: String?,
+    @ColumnInfo(name = "other_pilot") val otherPilot: String?,
 )
 
 
@@ -262,7 +283,7 @@ object FlightQueries {
             """
             SELECT f.id, f.log_no, f.date, g.registration, g.type AS glider_type, a.name AS airfield_name, c.name AS club_name,
                    f.launch_type_id, lt.name AS launch_type_name, f.role, f.pic_name, f.duration_minutes,
-                   f.launch_time, f.landing_time, la.name AS landing_airfield_name, f.landing_place, f.release_height, f.notes
+                   f.launch_time, f.landing_time, la.name AS landing_airfield_name, f.landing_place, f.release_height, f.notes, f.other_pilot
             FROM flight f
             JOIN glider g ON g.id = f.glider_id
             JOIN airfield a ON a.id = f.airfield_id

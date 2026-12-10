@@ -314,6 +314,7 @@ private fun pdfTexts(s: Settings, filterSummary: String?): PdfTexts {
         witness = { name, number -> if (number.isNullOrBlank()) name else r.getString(R.string.witness_pick, name, number) },
         endorsementsTitle = stringResource(R.string.endorsements_title),
         witnessedBy = { who -> r.getString(R.string.witness_card_by, who) },
+        otherPilot = { name -> r.getString(R.string.flight_other_pilot_named, name) },
     )
 }
 

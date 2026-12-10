@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,6 +92,20 @@ class TotalsQueryTest {
         assertEquals(mapOf(Role.PIC to RoleTotal(60, 1), Role.STUDENT to RoleTotal(45, 1)),
             totals(FlightFilter(gliderIds = setOf("g1"), airfieldIds = setOf("a1"))))
         assertEquals(emptyMap<Role, RoleTotal>(), totals(FlightFilter(gliderIds = setOf("g2"), roles = setOf(Role.STUDENT))))
+    }
+
+    @Test fun otherPilotFilterAndSuggestions() = runTest {
+        mapOf(2 to "Sam Jones", 4 to "Lee Kim", 5 to "Sam Jones").forEach { (n, name) ->
+            db.flightDao().update(db.flightDao().get("f$n")!!.copy(otherPilot = name))
+        }
+        assertEquals(listOf(5, 2), listedLogNos(FlightFilter(otherPilots = setOf("Sam Jones"))))
+        assertEquals(listOf(5, 4, 2), listedLogNos(FlightFilter(otherPilots = setOf("Sam Jones", "Lee Kim"))))
+        assertEquals(listOf("Lee Kim", "Sam Jones"), repo.observeOtherPilotNames().first())
+        // Newest first, distinct, with the profile name left out; the Student flight without one offers its PIC.
+        val suggestions = repo.otherPilotSuggestions("Pat")
+        assertEquals("Sam Jones", suggestions.first())
+        assertTrue("Lee Kim" in suggestions)
+        assertTrue("Pat" !in suggestions)
     }
 
     @Test fun releaseHeightRangeLeavesOutFlightsWithoutOne() = runTest {

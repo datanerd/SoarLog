@@ -17,7 +17,7 @@ class FilterAndTotalsTest {
         val f = FlightFilter(
             gliderIds = setOf("g"), gliderTypes = setOf("ask 21"), airfieldIds = setOf("a"), clubIds = setOf("c"), launchTypeIds = setOf("lt"),
             dateFrom = LocalDate.of(2026, 1, 1), dateTo = LocalDate.of(2026, 12, 31),
-            roles = setOf(Role.INSTRUCTOR), picNames = setOf("Pat"), durationMin = 30, durationMax = 300,
+            roles = setOf(Role.INSTRUCTOR), picNames = setOf("Pat"), otherPilots = setOf("Sam Jones"), durationMin = 30, durationMax = 300,
             releaseMin = 1000, releaseMax = 2500,
             launchFrom = ClockTime.parse("10:00"), launchTo = ClockTime.parse("12:30"),
             landingFrom = ClockTime.parse("13:00"), landingTo = ClockTime.parse("18:00"),
@@ -28,14 +28,14 @@ class FilterAndTotalsTest {
         assertEquals(
             "f.deleted_at IS NULL AND f.glider_id IN (?) AND f.glider_id IN (SELECT id FROM glider WHERE LOWER(TRIM(type)) IN (?)) AND " +
                 "f.airfield_id IN (?) AND f.club_id IN (?) AND f.launch_type_id IN (?) AND f.date >= ? AND f.date <= ? AND " +
-                "f.role IN (?) AND f.pic_name IN (?) AND f.duration_minutes >= ? AND f.duration_minutes <= ? AND " +
+                "f.role IN (?) AND f.pic_name IN (?) AND f.other_pilot IN (?) AND f.duration_minutes >= ? AND f.duration_minutes <= ? AND " +
                 "f.release_height >= ? AND f.release_height <= ? AND " +
                 "f.launch_time >= ? AND f.launch_time <= ? AND f.landing_time >= ? AND f.landing_time <= ? AND " +
                 "f.landing_airfield_id IN (?) AND f.landing_place LIKE ? ESCAPE '\\' AND f.notes LIKE ? ESCAPE '\\'",
             w.sql,
         )
         assertEquals(
-            listOf("g", "ask 21", "a", "c", "lt", "2026-01-01", "2026-12-31", "INSTRUCTOR", "Pat", 30, 300, 1000, 2500,
+            listOf("g", "ask 21", "a", "c", "lt", "2026-01-01", "2026-12-31", "INSTRUCTOR", "Pat", "Sam Jones", 30, 300, 1000, 2500,
                 "10:00", "12:30", "13:00", "18:00", "la", "%paddock%", "%ridge%"),
             w.args,
         )
@@ -88,6 +88,15 @@ class FilterAndTotalsTest {
         assertTrue(FilterField.NOTES.offered(times = false, place = false, witnessOn = false, releaseHeight = false))
         assertFalse("only with Record release height on", FilterField.RELEASE_HEIGHT.offered(times = true, place = true, witnessOn = true, releaseHeight = false))
         assertTrue(FilterField.RELEASE_HEIGHT.offered(times = false, place = false, witnessOn = false, releaseHeight = true))
+        assertTrue("no setting controls it", FilterField.OTHER_PILOT.offered(times = false, place = false, witnessOn = false, releaseHeight = false))
+    }
+
+    @Test fun theOtherPilotFilterMatchesAnyChosenName() {
+        val f = FlightFilter(otherPilots = setOf("Sam Jones", "Lee Kim"))
+        assertTrue(f.isActive)
+        assertEquals(listOf(FilterField.OTHER_PILOT), FilterField.usedBy(f))
+        assertEquals(SqlCondition("f.deleted_at IS NULL AND f.other_pilot IN (?,?)", listOf("Lee Kim", "Sam Jones")), FilterSql.where(f))
+        assertEquals(FlightFilter(), f.without(FilterField.OTHER_PILOT))
     }
 
     @Test fun severalChoicesMatchAnyOfThem() {

@@ -2,6 +2,7 @@ package io.github.jgfyyvzss.soarlog.data
 
 import androidx.room.withTransaction
 import io.github.jgfyyvzss.soarlog.core.Keys
+import io.github.jgfyyvzss.soarlog.core.Role
 import io.github.jgfyyvzss.soarlog.core.csv.AirfieldCsv
 import io.github.jgfyyvzss.soarlog.core.csv.FlightCsv
 import io.github.jgfyyvzss.soarlog.core.csv.FlightImport
@@ -74,7 +75,7 @@ class CsvService(
                     durationMinutes = f.durationMinutes, launchTime = f.launchTime, landingTime = f.landingTime,
                     landingAirfield = f.landingAirfieldId?.let { airfields[it]?.name }, landingPlace = f.landingPlace,
                     releaseHeight = f.releaseHeight, notes = f.notes,
-                    witnessedBy = witnessed[f.id]?.first, witnessedOn = witnessed[f.id]?.second,
+                    witnessedBy = witnessed[f.id]?.first, witnessedOn = witnessed[f.id]?.second, otherPilot = f.otherPilot,
                 )
             },
             witness = witness,
@@ -230,6 +231,7 @@ class CsvService(
                     landingAirfieldId = f.landingAirfield?.let { airfieldIds.getValue(Keys.nameKey(it)) },
                     landingPlace = f.landingPlace,
                     releaseHeight = f.releaseHeight,
+                    otherPilot = f.otherPilot?.trim()?.ifEmpty { null },
                     notes = f.notes,
                     source = FlightSource.CSV.name,
                     importBatchId = batch,
@@ -277,6 +279,12 @@ class CsvService(
             landingAirfieldId = landingAirfieldId,
             landingPlace = landingPlace,
             releaseHeight = if (has("release_height")) f.releaseHeight else e.releaseHeight,
+            // A PIC flight never keeps an other pilot, even when the file has no other_pilot column.
+            otherPilot = when {
+                f.role == Role.PIC -> null
+                has("other_pilot") -> f.otherPilot?.trim()?.ifEmpty { null }
+                else -> e.otherPilot
+            },
             notes = if (has("notes")) f.notes else e.notes,
             updatedAt = time,
         )
